@@ -16,6 +16,7 @@
     !TC.config ||
     !TC.palette ||
     !TC.textures ||
+    !TC.maps ||
     !TC.map ||
     !TC.tank ||
     !TC.bullets ||
@@ -45,7 +46,7 @@
   var world = null;
   var playing = false;
   var ended = false;
-  var lastSetup = { bots: 3, minutes: 3, levels: ["easy", "easy", "easy"], mode: C.MODE_TIMED };
+  var lastSetup = { bots: 3, minutes: 3, levels: ["easy", "easy", "easy"], mode: C.MODE_TIMED, mapId: "classic" };
   var botsFrozen = false;
 
   function pulseSpawn(tankId) {
@@ -234,8 +235,6 @@
 
     clearWorld();
     var scene = sceneRef;
-    scene.cameras.main.setBackgroundColor(0x07090e);
-
     var seats = [
       { id: 0, name: "You", isPlayer: true, isBot: false, colorIndex: 0 }
     ];
@@ -265,7 +264,8 @@
       scene: scene,
       minutes: minutes,
       seats: seats,
-      practice: practice
+      practice: practice,
+      mapId: practice ? "classic" : lastSetup.mapId || "classic"
     });
     if (practice) {
       placePracticeLayout(world);
@@ -274,8 +274,6 @@
       TC.polish.clearFeed();
     }
     world.botsFrozen = false;
-    scene.cameras.main.setBounds(0, 0, world.map.widthPx, world.map.heightPx);
-
     TC.vision.fitCamera(scene, world.tanks[0], world.map);
     TC.vision.apply(scene, world.map, world.tanks[0], world.tanks, world.bullets, world.pickups);
     TC.hud.updateHud(world.tanks[0], world.tanks, world.mode);
@@ -343,16 +341,6 @@
     for (i = 0; i < events.respawns.length; i += 1) {
       TC.audio.respawn();
       pulseSpawn(events.respawns[i]);
-    }
-    for (i = 0; i < events.pickups.length; i += 1) {
-      var grab = events.pickups[i];
-      TC.hud.showPickupPop(sceneRef, grab.x, grab.y, grab.gained);
-      if (grab.tankId === player.id) {
-        TC.audio.pickup();
-      }
-    }
-    if (events.ammoFull && events.ammoFull.length && TC.hud.showAmmoFull) {
-      TC.hud.showAmmoFull(sceneRef, player.x, player.y);
     }
     for (i = 0; i < events.prizes.length; i += 1) {
       if (events.prizes[i].tankId === player.id) {
@@ -477,6 +465,7 @@
     return {
       playing: playing,
       ended: ended,
+      mapId: world.mapId || (world.map && world.map.id) || "classic",
       tanks: tanks,
       hits: hits,
       ammo: ammo,
@@ -611,11 +600,8 @@
         }
         return world ? world.mode.remainingMs : 0;
       },
-      setAmmo: function (tankId, ammo) {
+      setAmmo: function (tankId) {
         var tank = tankById(tankId);
-        if (tank) {
-          tank.ammo = Math.max(0, Math.min(C.MAX_AMMO, Number(ammo) || 0));
-        }
         return tank ? tank.ammo : 0;
       },
       placeTank: function (tankId, x, y) {
@@ -693,13 +679,7 @@
           chosen.respawnMs = 0;
           tank.x = chosen.x;
           tank.y = chosen.y;
-          var gained = TC.pickups.tryGrab(chosen, tank);
-          if (gained) {
-            TC.hud.showPickupPop(sceneRef, chosen.x, chosen.y, gained);
-          } else if (tank.ammo >= C.MAX_AMMO && TC.hud.showAmmoFull) {
-            TC.hud.showAmmoFull(sceneRef, tank.x, tank.y);
-          }
-          return gained;
+          return TC.pickups.tryGrab(chosen, tank);
         }
         return 0;
       },
@@ -1025,10 +1005,11 @@
     }
     var cam = sceneRef.cameras.main;
     var base = TC.vision.baseZoomForView(sceneRef.scale.width, sceneRef.scale.height);
+    var map = world && world.map;
     return {
       zoom: cam.zoom,
       baseZoom: base,
-      expectedZoom: base * C.CAMERA_ZOOM_SCALE,
+      expectedZoom: TC.vision.zoomForView(sceneRef.scale.width, sceneRef.scale.height, map),
       bounds: cam.getBounds ? cam.getBounds() : null,
       width: sceneRef.scale.width,
       height: sceneRef.scale.height
@@ -1037,7 +1018,7 @@
 
   function hudBoxes() {
     return {
-      texts: [boxOf("hud-hits"), boxOf("hud-ammo"), boxOf("hud-timer"), boxOf("hud-kos")],
+      texts: [boxOf("hud-hits"), boxOf("cube-pips"), boxOf("hud-timer"), boxOf("hud-kos")],
       buttons: [boxOf("fullscreen-play"), boxOf("sfx-toggle"), boxOf("music-toggle"), boxOf("fire-btn"), boxOf("power-btn")]
     };
   }
@@ -1055,7 +1036,7 @@
       stick: boxOf("stick"),
       fire: boxOf("fire-btn"),
       hudHits: boxOf("hud-hits"),
-      hudAmmo: boxOf("hud-ammo"),
+      hudPips: boxOf("cube-pips"),
       hudTimer: boxOf("hud-timer"),
       hudKos: boxOf("hud-kos"),
       sfx: boxOf("sfx-toggle"),
@@ -1131,7 +1112,7 @@
         startGame(lastSetup);
       },
       startPractice: function () {
-        startGame({ bots: 0, minutes: 3, levels: [], practice: true, mode: C.MODE_TIMED });
+        startGame({ bots: 0, minutes: 3, levels: [], practice: true, mode: C.MODE_TIMED, mapId: "classic" });
       },
       stopMatch: stopMatch
     };
