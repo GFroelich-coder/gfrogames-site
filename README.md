@@ -7,7 +7,7 @@ Static games directory for [gfrogames.com](https://gfrogames.com/). The site lis
 - `index.html` — games list
 - `404.html` — missing-page screen, same header and footer
 - `assets/site.css` — shared styles
-- `assets/favicon.svg` — site icon
+- `assets/gfro-logo-192.png` — site logo, favicon, and apple-touch icon
 - `.nojekyll` — lets GitHub Pages serve the files as-is
 
 ## Preview locally
