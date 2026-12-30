@@ -275,6 +275,39 @@ main {
   text-decoration: none;
 }
 
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+}
+
+.card-actions .play {
+  margin-top: 0;
+}
+
+.info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.55rem 1.2rem;
+  border-radius: var(--radius);
+  border: 2px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.info:hover,
+.info:focus-visible {
+  border-color: var(--accent-hover);
+  color: var(--accent-hover);
+  text-decoration: none;
+}
+
 .soon {
   padding: 1rem 1.15rem;
   background: var(--section);
