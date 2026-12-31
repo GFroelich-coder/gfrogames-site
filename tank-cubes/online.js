@@ -435,6 +435,19 @@
       if ($("lobby-lock")) {
         $("lobby-lock").checked = !!lobby.settings.locked;
       }
+      var modeName = lobby.settings.mode === "last-standing" ? "last-standing" : "timed";
+      var modeRadios = document.querySelectorAll('input[name="lobby-mode"]');
+      for (i = 0; i < modeRadios.length; i += 1) {
+        modeRadios[i].checked = modeRadios[i].value === modeName;
+      }
+      var teamValue = String(lobby.settings.teamCount || 0);
+      var teamRadios = document.querySelectorAll('input[name="lobby-teams"]');
+      for (i = 0; i < teamRadios.length; i += 1) {
+        teamRadios[i].checked = teamRadios[i].value === teamValue;
+      }
+      if (TC.hud && TC.hud.syncModeFields) {
+        TC.hud.syncModeFields("lobby-mode", "lobby-teams", "lobby-times");
+      }
       var minutes = String(lobby.settings.minutes || 3);
       var radios = document.querySelectorAll('input[name="lobby-time"]');
       for (i = 0; i < radios.length; i += 1) {
@@ -468,7 +481,8 @@
       kidSafe: $("lobby-kid").checked,
       friendlyFire: $("lobby-ff").checked,
       locked: $("lobby-lock") ? $("lobby-lock").checked : false,
-      mode: "timed",
+      mode: (document.querySelector('input[name="lobby-mode"]:checked') || {}).value === "last-standing" ? "last-standing" : "timed",
+      teamCount: TC.modes.validTeamCount((document.querySelector('input[name="lobby-teams"]:checked') || {}).value),
       mapId: $("lobby-map") && TC.maps.validChoice($("lobby-map").value) ? $("lobby-map").value : "classic"
     };
   }
@@ -558,8 +572,14 @@
       knockoutMs: row[17],
       stunMs: row[18],
       volleys: row[19],
-      flashMs: row[20]
+      flashMs: row[20],
+      team: typeof row[21] === "number" ? row[21] : null
     };
+  }
+
+  function worldModeLastStanding() {
+    var world = api && api.getWorld ? api.getWorld() : null;
+    return !!(world && world.mode && world.mode.id === "last-standing");
   }
 
   function applyTankSnap(tank, data, isLocal) {
@@ -603,11 +623,18 @@
       tank.flashMs = 180;
       tank.shakeMs = 180;
     }
+    if (typeof data.team === "number" && data.team >= 0) {
+      tank.team = data.team;
+    }
     tank._seenHits = data.hitsTaken;
     tank.isPlayer = !!isLocal;
     tank.name = data.name;
     tank.colorIndex = data.colorIndex;
     tank.colorName = TC.palette.tanks[data.colorIndex].name;
+    if (worldModeLastStanding()) {
+      tank.hitsNeeded = 1;
+      tank.noRespawn = true;
+    }
     tank.isBot = !!(data.flags & 64);
     tank.reconnecting = !!(data.flags & 128);
     tank.takeover = tank.reconnecting;
@@ -672,7 +699,9 @@
       mysteries: [],
       traps: [],
       spawns: [],
-      mode: TC.modes.createTimed(lobby && lobby.settings ? lobby.settings.minutes : 3, true),
+      mode: snap && snap.mode === "last-standing"
+        ? TC.modes.createLastStanding(snap.teamCount)
+        : TC.modes.createTimed(lobby && lobby.settings ? lobby.settings.minutes : 3, true),
       playerAreaId: null,
       scene: scene
     };
@@ -723,6 +752,12 @@
         cube.sprite.setDepth(6);
         cube.sprite.setVisible(cube.active);
         world.mysteries.push(cube);
+      }
+    }
+    if (snap && snap.mode === "last-standing") {
+      for (i = 0; i < world.tanks.length; i += 1) {
+        world.tanks[i].hitsNeeded = 1;
+        world.tanks[i].noRespawn = true;
       }
     }
     api.setWorld(world);
@@ -832,6 +867,16 @@
 
     world.mode.remainingMs = snap.tm;
     world.mode.ended = !!snap.ended;
+    if (snap.mode) {
+      world.mode.id = snap.mode;
+    }
+    if (typeof snap.teamCount === "number") {
+      world.mode.teamCount = snap.teamCount;
+      world.teamCount = snap.teamCount;
+    }
+    if (snap.winnerTeam !== undefined) {
+      world.mode.winnerTeam = snap.winnerTeam;
+    }
 
     for (i = world.bullets.length - 1; i >= 0; i -= 1) {
       TC.bullets.destroy(world.bullets[i]);
@@ -935,8 +980,11 @@
     if (!world || !active) {
       return;
     }
-    var input = TC.input.read();
-    maybeSendInput(input);
+    var watching = TC.gameApi && TC.gameApi.spectating && TC.gameApi.spectating();
+    var input = watching ? { moveX: 0, moveY: 0, fire: false, usePower: false } : TC.input.read();
+    if (!watching) {
+      maybeSendInput(input);
+    }
     var me = localTank(world);
     if (me && me.alive) {
       if (!predicted) {
@@ -962,12 +1010,14 @@
     var sampled = sampleRemote(performance.now());
     applySnapshotVisual(world, sampled.snap || lastSnap, sampled.alpha, sampled.prev, lastSnap);
     var player = localTank(world);
-    if (player && player.sprite && scene.cameras.main._follow !== player.sprite) {
-      TC.vision.fitCamera(scene, player, world.map);
+    var watched = TC.gameApi && TC.gameApi.paintSpectate ? TC.gameApi.paintSpectate(scene) : null;
+    var follow = watched || player;
+    if (follow && follow.sprite && scene.cameras.main._follow !== follow.sprite) {
+      TC.vision.fitCamera(scene, follow, world.map);
     }
     TC.powerups.syncTraps(world.traps, player);
     api.tickSpawns(dt * 1000);
-    world.playerAreaId = TC.vision.apply(scene, world.map, player, world.tanks, world.bullets, world.pickups);
+    world.playerAreaId = TC.vision.apply(scene, world.map, follow || player, world.tanks, world.bullets, world.pickups);
     if (player) {
       player.volleys = typeof player.volleys === "number" ? player.volleys : 0;
     }
@@ -1080,6 +1130,10 @@
       emojiToggle.hidden = true;
     }
     TC.audio.timeUp();
+    var watch = $("watch-label");
+    if (watch) {
+      watch.hidden = true;
+    }
     if (world) {
       TC.hud.renderEnd(world.tanks, localTank(world));
     }
@@ -1144,6 +1198,9 @@
       sendHostSettings();
     });
     $("lobby-host").addEventListener("change", function () {
+      if (TC.hud && TC.hud.syncModeFields) {
+        TC.hud.syncModeFields("lobby-mode", "lobby-teams", "lobby-times");
+      }
       sendHostSettings();
     });
     $("lobby-start").addEventListener("click", function () {

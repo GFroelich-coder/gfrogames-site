@@ -137,7 +137,22 @@
     if (!TC.maps.validChoice(mapId)) {
       mapId = "classic";
     }
-    return { bots: bots, minutes: minutes, levels: levels, mode: C.MODE_TIMED, mapId: mapId };
+    var modeEl = document.querySelector('input[name="setup-mode"]:checked');
+    var mode = modeEl && modeEl.value === C.MODE_LAST_STANDING ? C.MODE_LAST_STANDING : C.MODE_TIMED;
+    var teamEl = document.querySelector('input[name="setup-teams"]:checked');
+    var teamCount = mode === C.MODE_LAST_STANDING ? TC.modes.validTeamCount(teamEl && teamEl.value) : 0;
+    return { bots: bots, minutes: minutes, levels: levels, mode: mode, teamCount: teamCount, mapId: mapId };
+  }
+
+  function syncModeFields(modeName, teamsId, timesId) {
+    var modeEl = document.querySelector('input[name="' + modeName + '"]:checked');
+    var last = modeEl && modeEl.value === "last-standing";
+    if ($(teamsId)) {
+      $(teamsId).hidden = !last;
+    }
+    if ($(timesId)) {
+      $(timesId).hidden = last;
+    }
   }
 
   function syncAudioButtons() {
@@ -207,7 +222,8 @@
     var left = TC.tank.hitsLeft(player);
     var hearts = "";
     var h;
-    for (h = 0; h < 3; h += 1) {
+    var heartMax = player.hitsNeeded || 3;
+    for (h = 0; h < heartMax; h += 1) {
       hearts += h < left ? "♥" : "♡";
     }
     $("hud-hits").textContent = hearts;
@@ -225,7 +241,7 @@
       }
     }
     var practice = !!(TC.polish && TC.polish.practiceState && TC.polish.practiceState().on);
-    $("hud-timer").textContent = practice ? "Practice" : formatTime(mode.remainingMs);
+    $("hud-timer").textContent = practice ? "Practice" : mode.id === C.MODE_LAST_STANDING ? "Last" : formatTime(mode.remainingMs);
     var ordered = (tanks || []).slice().sort(function (a, b) {
       if (!!a.isPlayer !== !!b.isPlayer) {
         return a.isPlayer ? -1 : 1;
@@ -290,7 +306,12 @@
         }
       }
     }
-    $("winner-banner").textContent = TC.modes.winnerBanner(tanks, local);
+    var endMode = TC.gameApi && TC.gameApi.getWorld && TC.gameApi.getWorld() ? TC.gameApi.getWorld().mode : null;
+    $("winner-banner").textContent = TC.modes.winnerBanner(tanks, local, endMode);
+    var kicker = document.querySelector("#end-screen .kicker");
+    if (kicker) {
+      kicker.textContent = endMode && endMode.id === C.MODE_LAST_STANDING ? "Round over" : "Time!";
+    }
     if (TC.polish && TC.polish.celebrate) {
       TC.polish.celebrate(tanks, local);
     }
@@ -438,6 +459,12 @@
     var count = $("bot-count");
     fillBotRows(Number(count.value) || 3);
     fillMapPicker("setup-map-choices", "setup-map", "setup-map-name", "classic");
+    syncModeFields("setup-mode", "setup-teams", "setup-times");
+    document.querySelectorAll('input[name="setup-mode"]').forEach(function (el) {
+      el.addEventListener("change", function () {
+        syncModeFields("setup-mode", "setup-teams", "setup-times");
+      });
+    });
     count.addEventListener("input", function () {
       fillBotRows(Number(count.value) || 1);
     });
@@ -562,6 +589,7 @@
     bindSetup: bindSetup,
     readSetup: readSetup,
     fillMapPicker: fillMapPicker,
+    syncModeFields: syncModeFields,
     drawMapThumb: drawMapThumb,
     showMenu: showMenu,
     showLobby: showLobby,

@@ -87,6 +87,90 @@
     return null;
   }
 
+  var spectateId = null;
+  var spectateFireWas = false;
+
+  function livingTanks() {
+    if (!world) {
+      return [];
+    }
+    return world.tanks.filter(function (tank) {
+      return tank.alive;
+    });
+  }
+
+  function spectating() {
+    var me = playerTank();
+    return !!(
+      world &&
+      playing &&
+      !ended &&
+      world.mode &&
+      world.mode.id === C.MODE_LAST_STANDING &&
+      me &&
+      !me.alive
+    );
+  }
+
+  function cycleSpectate() {
+    var live = livingTanks();
+    if (!live.length) {
+      spectateId = null;
+      return null;
+    }
+    var i;
+    var idx = -1;
+    for (i = 0; i < live.length; i += 1) {
+      if (live[i].id === spectateId) {
+        idx = i;
+        break;
+      }
+    }
+    spectateId = live[(idx + 1) % live.length].id;
+    return spectateTank();
+  }
+
+  function spectateTank() {
+    var live = livingTanks();
+    var i;
+    for (i = 0; i < live.length; i += 1) {
+      if (live[i].id === spectateId) {
+        return live[i];
+      }
+    }
+    spectateId = live[0] ? live[0].id : null;
+    return live[0] || null;
+  }
+
+  function paintSpectate(scene) {
+    var label = document.getElementById("watch-label");
+    var controls = document.getElementById("touch-controls");
+    if (!spectating()) {
+      if (label) {
+        label.hidden = true;
+      }
+      spectateFireWas = false;
+      return null;
+    }
+    var input = TC.input.read();
+    if (input.fire && !spectateFireWas) {
+      cycleSpectate();
+    }
+    spectateFireWas = !!input.fire;
+    var watched = spectateTank();
+    if (label) {
+      label.hidden = false;
+      label.textContent = "Watching: " + ((watched && (watched.colorName || watched.name)) || "tank");
+    }
+    if (controls) {
+      controls.hidden = true;
+    }
+    if (watched && scene) {
+      TC.vision.fitCamera(scene, watched, world.map);
+    }
+    return watched;
+  }
+
   function playerTank() {
     if (!world) {
       return null;
@@ -202,12 +286,21 @@
     clearWorld();
     TC.hud.showHud(false);
     TC.hud.showEnd(false);
+    var watch = document.getElementById("watch-label");
+    if (watch) {
+      watch.hidden = true;
+    }
+    spectateId = null;
   }
 
   function startGame(setup) {
     lastSetup = setup || lastSetup;
     var practice = !!lastSetup.practice;
     var botCount = practice ? 0 : Math.max(C.MIN_BOTS, Math.min(C.MAX_BOTS, Number(lastSetup.bots) || 3));
+    if (!practice && lastSetup.mode === C.MODE_LAST_STANDING && Number(lastSetup.teamCount) >= 2) {
+      botCount = Math.max(botCount, Number(lastSetup.teamCount) - 1);
+      botCount = Math.min(C.MAX_BOTS, botCount);
+    }
     var minutes = Number(lastSetup.minutes) || C.DEFAULT_MINUTES;
     var levels = lastSetup.levels || [];
     ended = false;
@@ -265,7 +358,9 @@
       minutes: minutes,
       seats: seats,
       practice: practice,
-      mapId: practice ? "classic" : lastSetup.mapId || "classic"
+      mapId: practice ? "classic" : lastSetup.mapId || "classic",
+      mode: practice ? C.MODE_TIMED : lastSetup.mode || C.MODE_TIMED,
+      teamCount: lastSetup.teamCount || 0
     });
     if (practice) {
       placePracticeLayout(world);
@@ -360,7 +455,7 @@
     }
     var dtMs = dt * 1000;
     var player = playerTank();
-    var input = TC.input.read();
+    var input = spectating() ? { moveX: 0, moveY: 0, fire: false, usePower: false } : TC.input.read();
     var inputs = {};
     inputs[player.id] = input;
     world.botsFrozen = botsFrozen;
@@ -368,10 +463,11 @@
     applyEvents(events, player);
     TC.powerups.syncTraps(world.traps, player);
     tickSpawns(dtMs);
+    var watched = paintSpectate(sceneRef);
     world.playerAreaId = TC.vision.apply(
       sceneRef,
       world.map,
-      player,
+      watched || player,
       world.tanks,
       world.bullets,
       world.pickups
@@ -397,6 +493,10 @@
     ended = true;
     playing = false;
     TC.audio.timeUp();
+    var watch = document.getElementById("watch-label");
+    if (watch) {
+      watch.hidden = true;
+    }
     TC.hud.renderEnd(world.tanks, playerTank());
   }
 
@@ -1097,7 +1197,10 @@
         playerTank: playerTank,
         applyEvents: applyEvents,
         tickSpawns: tickSpawns,
-        pulseSpawn: pulseSpawn
+        pulseSpawn: pulseSpawn,
+        spectating: spectating,
+        paintSpectate: paintSpectate,
+        cycleSpectate: cycleSpectate
       });
     }
     var joinOpen = document.getElementById("join-panel") && !document.getElementById("join-panel").hidden;
@@ -1114,7 +1217,13 @@
       startPractice: function () {
         startGame({ bots: 0, minutes: 3, levels: [], practice: true, mode: C.MODE_TIMED, mapId: "classic" });
       },
-      stopMatch: stopMatch
+      stopMatch: stopMatch,
+      spectating: spectating,
+      paintSpectate: paintSpectate,
+      cycleSpectate: cycleSpectate,
+      getWorld: function () {
+        return world;
+      }
     };
     if (TC.polish && TC.polish.bind) {
       TC.polish.bind();
@@ -1123,6 +1232,11 @@
     this.scale.on("resize", function () {
       if (world && playerTank()) {
         TC.vision.fitCamera(sceneRef, playerTank(), world.map);
+      }
+    });
+    this.input.on("pointerdown", function () {
+      if (spectating()) {
+        cycleSpectate();
       }
     });
   }

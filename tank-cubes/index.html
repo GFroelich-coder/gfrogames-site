@@ -72,6 +72,18 @@
     <ol id="lobby-seats" class="scoreboard"></ol>
     <div id="lobby-host">
       <fieldset class="field">
+        <legend>Mode</legend>
+        <label><input type="radio" name="lobby-mode" value="timed" checked> Timed</label>
+        <label><input type="radio" name="lobby-mode" value="last-standing"> Last Tank Standing</label>
+      </fieldset>
+      <fieldset class="field" id="lobby-teams" hidden>
+        <legend>Teams</legend>
+        <label><input type="radio" name="lobby-teams" value="0" checked> Free-for-all</label>
+        <label><input type="radio" name="lobby-teams" value="2"> 2 teams</label>
+        <label><input type="radio" name="lobby-teams" value="3"> 3 teams</label>
+        <label><input type="radio" name="lobby-teams" value="4"> 4 teams</label>
+      </fieldset>
+      <fieldset class="field" id="lobby-times">
         <legend>Timed mode</legend>
         <label id="lobby-time-1" hidden><input type="radio" name="lobby-time" value="1"> 1 min test</label>
         <label><input type="radio" name="lobby-time" value="3" checked> 3 min</label>
@@ -117,6 +129,18 @@
       <input id="setup-map" type="hidden" value="classic">
     </div>
     <fieldset class="field">
+      <legend>Mode</legend>
+      <label><input type="radio" name="setup-mode" value="timed" checked> Timed</label>
+      <label><input type="radio" name="setup-mode" value="last-standing"> Last Tank Standing</label>
+    </fieldset>
+    <fieldset class="field" id="setup-teams" hidden>
+      <legend>Teams</legend>
+      <label><input type="radio" name="setup-teams" value="0" checked> Free-for-all</label>
+      <label><input type="radio" name="setup-teams" value="2"> 2 teams</label>
+      <label><input type="radio" name="setup-teams" value="3"> 3 teams</label>
+      <label><input type="radio" name="setup-teams" value="4"> 4 teams</label>
+    </fieldset>
+    <fieldset class="field" id="setup-times">
       <legend>Timed mode</legend>
       <label><input type="radio" name="time-choice" value="3" checked> 3 min</label>
       <label><input type="radio" name="time-choice" value="5"> 5 min</label>
@@ -158,6 +182,7 @@
       <button id="hud-quit" type="button">Quit to Main Menu</button>
     </div>
     <div id="hud-status" class="hud-status"></div>
+    <p id="watch-label" hidden>Watching</p>
     <div id="ko-feed" aria-live="polite"></div>
     <div id="emoji-bar" hidden>
       <button type="button" data-emoji="👍">👍</button>
