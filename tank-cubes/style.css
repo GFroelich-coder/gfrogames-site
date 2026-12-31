@@ -526,6 +526,16 @@ h2 {
   font-weight: 700;
 }
 
+#watch-label {
+  position: absolute;
+  left: 8px;
+  top: 58px;
+  margin: 0;
+  color: #f4f6fb;
+  font-size: 16px;
+  font-weight: 800;
+}
+
 #ko-feed {
   position: absolute;
   top: 58px;

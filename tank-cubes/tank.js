@@ -35,6 +35,9 @@
       angle: spec.angle || 0,
       ammo: 0,
       hitsTaken: 0,
+      hitsNeeded: C.HITS_TO_KNOCKOUT,
+      team: null,
+      noRespawn: false,
       knockouts: 0,
       timesKnockedOut: 0,
       alive: true,
@@ -62,7 +65,8 @@
   }
 
   function hitsLeft(tank) {
-    return Math.max(0, C.HITS_TO_KNOCKOUT - tank.hitsTaken);
+    var need = tank.hitsNeeded || C.HITS_TO_KNOCKOUT;
+    return Math.max(0, need - tank.hitsTaken);
   }
 
   function shielded(tank) {
@@ -158,11 +162,11 @@
       return "blocked";
     }
     tank.hitsTaken += 1;
-    if (tank.hitsTaken >= C.HITS_TO_KNOCKOUT) {
+    if (tank.hitsTaken >= (tank.hitsNeeded || C.HITS_TO_KNOCKOUT)) {
       tank.alive = false;
-      tank.knockoutMs = C.RESPAWN_MS;
+      tank.knockoutMs = tank.noRespawn ? 1e9 : C.RESPAWN_MS;
       tank.timesKnockedOut += 1;
-      tank.hitsTaken = C.HITS_TO_KNOCKOUT;
+      tank.hitsTaken = tank.hitsNeeded || C.HITS_TO_KNOCKOUT;
       tank.stunMs = 0;
       tank.flashMs = 0;
       tank.shakeMs = 0;
@@ -220,7 +224,7 @@
     }
     if (!tank.alive) {
       tank.knockoutMs -= dtMs;
-      if (tank.knockoutMs <= 0) {
+      if (tank.knockoutMs <= 0 && !tank.noRespawn) {
         respawn(tank, map);
         return true;
       }

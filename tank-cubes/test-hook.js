@@ -124,6 +124,17 @@
       faceTank: function (angle) {
         return api.faceTank(angle);
       },
+      spectate: function () {
+        var label = document.getElementById("watch-label");
+        return {
+          on: !!(label && !label.hidden),
+          text: label ? label.textContent : "",
+          controlsHidden: !!(document.getElementById("touch-controls") && document.getElementById("touch-controls").hidden)
+        };
+      },
+      cycleSpectate: function () {
+        return TC.gameApi && TC.gameApi.cycleSpectate ? TC.gameApi.cycleSpectate() : null;
+      },
       online: function () {
         return TC.online
           ? {

@@ -68,6 +68,8 @@
     var seats = setup.seats || [];
     var minutes = Number(setup.minutes) || C.DEFAULT_MINUTES;
     var allowTestMinute = !!setup.allowTestMinute;
+    var lastStanding = setup.mode === C.MODE_LAST_STANDING;
+    var teamCount = lastStanding ? TC.modes.validTeamCount(setup.teamCount) : 0;
     var mapId = TC.maps.resolve(setup.mapId, setup.rng);
     var map = TC.map.build(mapId);
     if (scene) {
@@ -82,6 +84,10 @@
       var home = homes[i];
       var center = TC.map.roomCenter(home);
       var colorIndex = typeof seat.colorIndex === "number" ? seat.colorIndex : i;
+      var team = lastStanding ? (teamCount >= 2 ? i % teamCount : (typeof seat.id === "number" ? seat.id : i)) : null;
+      if (teamCount >= 2) {
+        colorIndex = team;
+      }
       tanks.push(
         TC.tank.create(scene, {
           id: typeof seat.id === "number" ? seat.id : i,
@@ -97,6 +103,11 @@
       );
       tanks[i].seat = typeof seat.seat === "number" ? seat.seat : i;
       tanks[i].dummy = !!seat.dummy;
+      if (lastStanding) {
+        tanks[i].hitsNeeded = 1;
+        tanks[i].noRespawn = true;
+        tanks[i].team = team;
+      }
     }
 
     var spawns = [];
@@ -128,10 +139,11 @@
       mysteries: TC.mystery.placeForMatch(scene, map, tanks),
       traps: [],
       spawns: spawns,
-      mode: TC.modes.createTimed(minutes, allowTestMinute),
+      mode: lastStanding ? TC.modes.createLastStanding(teamCount) : TC.modes.createTimed(minutes, allowTestMinute),
       playerAreaId: tanks[0] ? tanks[0].homeRoomId : null,
       scene: scene,
-      friendlyFire: !!setup.friendlyFire,
+      friendlyFire: lastStanding && teamCount >= 2 ? false : !!setup.friendlyFire,
+      teamCount: teamCount,
       kidSafe: !!setup.kidSafe,
       tick: 0,
       inputs: {},
@@ -208,6 +220,9 @@
   }
 
   function applyCombatHit(world, tank, attackerId, kind, events) {
+    if (!world.friendlyFire && sameTeam(world, attackerId, tank.id) && attackerId !== tank.id) {
+      return null;
+    }
     var result = TC.tank.applyHit(tank);
     if (result === "hit") {
       if (kind === "freeze") {
@@ -236,9 +251,13 @@
     return TC.powerups.useStored(world.scene, tank, world.traps);
   }
 
-  function sameTeam() {
-    // Teams come later. Friendly fire is stored on the world for that seam.
-    return false;
+  function sameTeam(world, aId, bId) {
+    if (!world || !world.teamCount || world.teamCount < 2) {
+      return false;
+    }
+    var a = tankById(world, aId);
+    var b = tankById(world, bId);
+    return !!(a && b && a.team === b.team);
   }
 
   function resolveHits(world, events) {
@@ -256,7 +275,7 @@
         if (!TC.bullets.hitsTank(bullet, tank)) {
           continue;
         }
-        if (!world.friendlyFire && sameTeam(bullet.ownerId, tank.id) && bullet.ownerId !== tank.id) {
+        if (!world.friendlyFire && sameTeam(world, bullet.ownerId, tank.id) && bullet.ownerId !== tank.id) {
           continue;
         }
         applyCombatHit(world, tank, bullet.ownerId, bullet.kind, events);
@@ -371,6 +390,7 @@
 
     if (!world.practice) {
       TC.modes.tick(world.mode, dtMs);
+      TC.modes.settleLastStanding(world.mode, world.tanks);
     }
     if (world.mode.ended) {
       events.ended = true;
@@ -414,6 +434,9 @@
       tm: Math.round(world.mode.remainingMs),
       ended: !!world.mode.ended,
       mapId: world.mapId || (world.map && world.map.id) || "classic",
+      mode: world.mode.id,
+      teamCount: world.teamCount || 0,
+      winnerTeam: world.mode.winnerTeam == null ? null : world.mode.winnerTeam,
       tanks: world.tanks.map(function (tank) {
         var flags = 0;
         if (tank.alive) {
@@ -461,7 +484,8 @@
           Math.round(tank.knockoutMs || 0),
           Math.round(tank.stunMs || 0),
           volleysInFlight(world, tank.id),
-          Math.round(tank.flashMs || 0)
+          Math.round(tank.flashMs || 0),
+          typeof tank.team === "number" ? tank.team : -1
         ];
       }),
       bullets: world.bullets.map(function (bullet) {

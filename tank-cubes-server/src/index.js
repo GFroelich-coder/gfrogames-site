@@ -309,7 +309,8 @@ function defaultSettings(test) {
     friendlyFire: false,
     allowTestMinute: !!test,
     mapId: "classic",
-    playMapId: "classic"
+    playMapId: "classic",
+    teamCount: 0
   };
 }
 
@@ -450,7 +451,8 @@ export class TankRoom {
         locked: !!room.settings.locked,
         allowTestMinute: !!room.settings.allowTestMinute,
         mapId: TankCubes.maps.validChoice(room.settings.mapId) ? room.settings.mapId : "classic",
-        playMapId: TankCubes.maps.validMap(room.settings.playMapId) ? room.settings.playMapId : "classic"
+        playMapId: TankCubes.maps.validMap(room.settings.playMapId) ? room.settings.playMapId : "classic",
+        teamCount: TankCubes.modes.validTeamCount(room.settings.teamCount)
       },
       seats: seats,
       humans: this.humanCount()
@@ -1012,6 +1014,17 @@ export class TankRoom {
     const choice = TankCubes.maps.validChoice(room.settings.mapId) ? room.settings.mapId : "classic";
     room.settings.mapId = choice;
     room.settings.playMapId = TankCubes.maps.resolve(choice);
+    if (room.settings.mode === "last-standing") {
+      const teamCount = TankCubes.modes.validTeamCount(room.settings.teamCount);
+      room.settings.teamCount = teamCount;
+      const humans = this.humanCount();
+      const need = Math.max(teamCount >= 2 ? teamCount : 2, humans);
+      if (this.listSeats().length < need) {
+        room.settings.bots = Math.max(Number(room.settings.bots) || 0, need - humans);
+        this.rebuildBots(room);
+      }
+      room.settings.friendlyFire = false;
+    }
     const seats = this.listSeats().map((row) => ({
       id: row.seat,
       seat: row.seat,
@@ -1029,7 +1042,9 @@ export class TankRoom {
       seats: seats,
       friendlyFire: !!room.settings.friendlyFire,
       kidSafe: !!room.settings.kidSafe,
-      mapId: room.settings.playMapId || room.settings.mapId || "classic"
+      mapId: room.settings.playMapId || room.settings.mapId || "classic",
+      mode: room.settings.mode === "last-standing" ? "last-standing" : "timed",
+      teamCount: room.settings.mode === "last-standing" ? TankCubes.modes.validTeamCount(room.settings.teamCount) : 0
     });
     const liveSeats = this.listSeats();
     for (let i = 0; i < liveSeats.length; i += 1) {
@@ -1202,8 +1217,11 @@ export class TankRoom {
       if (typeof msg.mapId === "string" && TankCubes.maps.validChoice(msg.mapId)) {
         settings.mapId = msg.mapId;
       }
-      if (msg.mode === "timed" || msg.mode === "first-to" || msg.mode === "teams" || msg.mode === "last-standing") {
-        settings.mode = msg.mode === "timed" ? "timed" : settings.mode;
+      if (msg.mode === "timed" || msg.mode === "last-standing") {
+        settings.mode = msg.mode;
+      }
+      if (typeof msg.teamCount === "number" || typeof msg.teamCount === "string") {
+        settings.teamCount = TankCubes.modes.validTeamCount(msg.teamCount);
       }
       room.settings = settings;
       this.rebuildBots(room);
