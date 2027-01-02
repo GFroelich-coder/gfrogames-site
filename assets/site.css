@@ -1,17 +1,23 @@
-/* G-Fro Press shared dark look. */
+/* G-Fro Press cabin bookshelf look. Dark mode falls back to this light palette. */
 
 :root {
-  --bg: #0f1420;
-  --section: #151c2b;
-  --card: #1a2233;
-  --header: #0b0f18;
-  --text: #e8ecf3;
-  --muted: #a9b3c7;
-  --accent: #e39b4a;
-  --accent-hover: #f0ae63;
-  --border: #2a3347;
+  --bg: #f7f1e3;
+  --section: #fffbf2;
+  --card: #fffbf2;
+  --header: #efe6d2;
+  --text: #3b2a1e;
+  --muted: #6b5442;
+  --heading: #2f5233;
+  --link: #2f5233;
+  --link-hover: #1f3a23;
+  --accent: #7a2e2e;
+  --button: #7a4e2d;
+  --button-hover: #5e3a20;
+  --button-text: #fff8ec;
+  --border: #d8cbb0;
+  --focus: #2f5233;
   --radius: 12px;
-  --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --shadow: 0 4px 14px rgba(59, 42, 30, 0.12);
   --max: 68rem;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
@@ -24,7 +30,7 @@
 
 html {
   scroll-behavior: smooth;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
@@ -46,20 +52,21 @@ svg {
 }
 
 a {
-  color: var(--accent);
-  text-decoration: none;
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 
 a:hover,
 a:focus-visible {
-  color: var(--accent-hover);
+  color: var(--link-hover);
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
 
 a:focus-visible,
 button:focus-visible {
-  outline: 2px solid #f0ae63;
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -69,8 +76,8 @@ button:focus-visible {
   top: -3rem;
   z-index: 10;
   padding: 0.6rem 0.9rem;
-  background: var(--accent);
-  color: #0f1420;
+  background: var(--button);
+  color: var(--button-text);
   font-weight: 700;
   text-decoration: none;
   border-radius: var(--radius);
@@ -123,6 +130,13 @@ button:focus-visible {
 
 .wordmark-accent {
   color: var(--accent);
+}
+
+h1,
+h2,
+h3,
+.page-title {
+  color: var(--heading);
 }
 
 .site-nav {
@@ -262,16 +276,16 @@ main {
   margin-top: 0.35rem;
   padding: 0.55rem 1.2rem;
   border-radius: var(--radius);
-  background: var(--accent);
-  color: #0f1420;
+  background: var(--button);
+  color: var(--button-text);
   font-weight: 700;
   text-decoration: none;
 }
 
 .play:hover,
 .play:focus-visible {
-  background: var(--accent-hover);
-  color: #0f1420;
+  background: var(--button-hover);
+  color: var(--button-text);
   text-decoration: none;
 }
 
@@ -294,17 +308,17 @@ main {
   min-width: 44px;
   padding: 0.55rem 1.2rem;
   border-radius: var(--radius);
-  border: 2px solid var(--accent);
+  border: 2px solid var(--button);
   background: transparent;
-  color: var(--accent);
+  color: var(--button);
   font-weight: 700;
   text-decoration: none;
 }
 
 .info:hover,
 .info:focus-visible {
-  border-color: var(--accent-hover);
-  color: var(--accent-hover);
+  border-color: var(--button-hover);
+  color: var(--button-hover);
   text-decoration: none;
 }
 

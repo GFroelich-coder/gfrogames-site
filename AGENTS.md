@@ -33,9 +33,12 @@ VertiXe: VertiXE bot (Henry's game). Tank Cubes: Tank Cubes bot. Hen-Fish Harbor
 - Plain static HTML/CSS/JS. No bundler, no frameworks, and no new dependencies unless the brief names them.
 - Keep diffs small. Batch related fixes into one run. Stop-if-stuck: if the same step fails 2–3 times, stop and report what is blocked instead of retrying.
 
-## Look (shared dark theme)
-- Background #0F1420, section #151C2B, card #1A2233, border #2A3347, header/footer #0B0F18.
-- Text #E8ECF3, secondary #A9B3C7, accent #E39B4A (button text #0F1420, hover #F0AE63). Keep WCAG AA contrast (body text 4.5:1 or better).
+## Look (cabin bookshelf palette)
+- Page background #F7F1E3, card/panel #FFFBF2, header/footer #EFE6D2, borders #D8CBB0.
+- Body text #3B2A1E, muted text #6B5442, headings and links #2F5233 (link hover #1F3A23, links underlined).
+- Primary button #7A4E2D with text #FFF8EC (hover #5E3A20). Secondary button: transparent fill, #7A4E2D text and border.
+- Accent maroon #7A2E2E, used sparingly. Focus ring 2px #2F5233.
+- Dark mode falls back to this light palette. Keep WCAG AA contrast (body text 4.5:1 or better).
 - Header: G-Fro logo (`assets/gfro-logo-192.png`, about 40px) plus the "G-Fro Press" wordmark. Nav: Home (gfropress.com), Books (gfrobooks.com), Games (gfrogames.com).
 - Footer: "© 2026 G-Fro Press" plus "Follow us on X: @GFroPress" (https://x.com/GFroPress).
 - Images: optimized, under ~60 KB each, with width/height set, `loading="lazy"` below the fold, and real alt text.
